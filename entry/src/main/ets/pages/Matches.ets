@@ -50,6 +50,7 @@ export struct Matches {
   context: UIContext = this.getUIContext()
   header: ComponentContent<object> = new ComponentContent(this.context, wrapBuilder(header))
   matchList: MatchScore[] = getMatchesByLeagueName();
+  private intervalId: number | undefined = undefined;
   private uiContext: UIContext = this.getUIContext()
   private promptAction: PromptAction = this.uiContext.getPromptAction()
   @Consume('pathStack') pathStack: NavPathStack;
@@ -59,8 +60,8 @@ export struct Matches {
     Image($r('sys.media.ohos_ic_public_clock')).width(10).height(10).fillColor('#FFD700')
   }
 
-  aboutToAppear() {
-    this.intervalSet()
+  aboutToDisappear(): void {
+    this.stopInterval();
   }
 
   build() {
@@ -121,6 +122,12 @@ export struct Matches {
     }
     .hideTitleBar(true)
     .hideBackButton(true)
+    .onShown(() => {
+      this.startInterval();
+    })
+    .onHidden(() => {
+      this.stopInterval();
+    })
   }
 
   showToast() {
@@ -135,14 +142,24 @@ export struct Matches {
     ;
   }
 
-  intervalSet() {
-    setInterval(() => {
+  private startInterval(): void {
+    if (this.intervalId !== undefined || this.matchList.length < 4) {
+      return;
+    }
+    this.intervalId = setInterval(() => {
       this.matchList[0].goalHome++;
       this.matchList[1].goalDep++;
       this.matchList[2].goalHome++;
       this.matchList[3].goalDep++;
       this.showToast();
     }, 10000);
+  }
+
+  private stopInterval(): void {
+    if (this.intervalId !== undefined) {
+      clearInterval(this.intervalId);
+      this.intervalId = undefined;
+    }
   }
 }
 
